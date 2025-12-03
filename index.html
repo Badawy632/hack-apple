@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>هاك التفاحة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#050006; --bg2:#12001a; --neon-blue:#38d6ff; --neon-purple:#9b6bff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter;direction:rtl}
+    body{background: linear-gradient(180deg,var(--bg1),var(--bg2));color:#eefcff}
+
+    #loginBox{
+      position:fixed;inset:0;background:rgba(0,0,0,0.92);
+      display:flex;align-items:center;justify-content:center;z-index:9999;
+      flex-direction:column;gap:14px;font-size:18px;font-weight:600;
+    }
+    #loginBox input{
+      padding:10px 14px;border-radius:6px;border:none;width:240px;font-size:16px;
+    }
+    #loginBtn{
+      padding:10px 28px;border-radius:6px;background:var(--neon-blue);border:none;
+      color:#000;font-weight:700;cursor:pointer;font-size:16px;
+    }
+    #loginError{color:#ff6b6b;font-size:14px;margin-top:4px;display:none;}
+
+    #telegram{
+      font-size:22px;
+      cursor:pointer;
+      margin-top:6px;
+      color:#39a9ff;
+      font-weight:800;
+    }
+
+    #serverLoad{
+      position:fixed;inset:0;background:rgba(0,0,0,0.88);
+      color:#39f5ff;display:none;font-size:24px;font-weight:800;
+      align-items:center;justify-content:center;z-index:9999;
+    }
+
+    .wrap{max-width:1100px;margin:24px auto;padding:20px;position:relative}
+    .title{font-size:34px;font-weight:800;text-align:center;margin-bottom:8px}
+
+    .board{display:grid;grid-template-columns: 1fr 120px;gap:14px;background:rgba(255,255,255,0.03);padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,0.05)}
+
+    .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:12px;border-radius:8px;background:rgba(0,0,0,0.12)}
+    .cell{height:56px;border-radius:6px;background:linear-gradient(180deg,#c48b5b,#a96e43);box-shadow:inset 0 -10px 20px rgba(0,0,0,0.25);display:grid;place-items:center;font-weight:700;color:#2a1205}
+    .cell.revealed{background:linear-gradient(90deg,#8ef07a,#27d657);color:#08330a;transform:translateY(-6px)}
+
+    .odds-col{display:flex;flex-direction:column;gap:10px}
+    .odds-cell{height:56px;border-radius:6px;background:#333;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+
+    .controls{display:flex;justify-content:center;margin-top:20px}
+    .play-btn{width:110px;height:110px;border-radius:50%;background:linear-gradient(90deg,#6ff78a,#00c67a);border:6px solid rgba(255,255,255,0.08);display:grid;place-items:center;cursor:pointer;font-size:32px}
+    .play-btn:active{transform:scale(.96)}
+    .btn-small{padding:12px 22px;border-radius:8px;background:#5a5a5a;color:white;font-weight:700;border:none;cursor:pointer;margin-top:12px}
+
+    .overlay{position:absolute;inset:0;background:rgba(0,0,0,0.55);display:none;align-items:center;justify-content:center;border-radius:14px;color:#00e1ff;font-weight:800;font-size:20px}
+  </style>
+</head>
+<body>
+
+<div id="loginBox">
+  <div>ادخل الـ ID</div>
+  <input type="text" id="loginID" placeholder="ID">
+
+  <div>ادخل الباسورد</div>
+  <input type="password" id="loginPass" placeholder="Password">
+
+  <button id="loginBtn">دخول</button>
+  <div id="loginError">❗ كلمة المرور غير صحيحة</div>
+
+  <div id="telegram">📩 تيليجرام</div>
+</div>
+
+<div id="serverLoad">⏳ جاري الاتصال بالسيرفر...</div>
+
+  <div class="wrap" id="mainGame" style="display:none;">
+    <div class="title">هاك التفاحة</div>
+
+    <div class="board">
+      <div><div id="grid" class="grid"></div></div>
+      <div><div id="oddsCol" class="odds-col"></div></div>
+      <div class="overlay" id="overlay">جاري التشغيل...</div>
+    </div>
+
+    <div class="controls">
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="play-btn" id="playBtn">▶</div>
+        <button class="btn-small" id="againBtn">Again</button>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  const odds = [1.23,1.54,1.93,2.41,4.02,6.71,11.18,27.97,69.93,349.68];
+
+  const grid = document.getElementById('grid');
+  const oddsCol = document.getElementById('oddsCol');
+  const overlay = document.getElementById('overlay');
+  const playBtn = document.getElementById('playBtn');
+  const againBtn = document.getElementById('againBtn');
+
+  const loginBox = document.getElementById('loginBox');
+  const mainGame = document.getElementById('mainGame');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginPass = document.getElementById('loginPass');
+  const loginError = document.getElementById('loginError');
+  const serverLoad = document.getElementById('serverLoad');
+  const telegram = document.getElementById('telegram');
+
+  let playStarted = false;
+
+  telegram.addEventListener("click", ()=>{
+    window.location.href = "https://t.me/vip_fifa632";
+  });
+
+  loginBtn.addEventListener('click', ()=>{
+    if(loginPass.value === "VIP00"){
+      loginBox.style.display = "none";
+      serverLoad.style.display = "flex";
+
+      setTimeout(()=>{
+        serverLoad.style.display = "none";
+        mainGame.style.display = "block";
+      },1600);
+
+    } else {
+      loginError.style.display = "block";
+      setTimeout(()=> loginError.style.display="none",2000);
+    }
+  });
+
+  function buildEmptyGrid(){
+    grid.innerHTML = '';
+    playStarted = false;
+    for(let r=0;r<10;r++){
+      for(let c=0;c<5;c++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        grid.appendChild(cell);
+      }
+    }
+  }
+
+  function buildOddsCol(){
+    oddsCol.innerHTML = '';
+    for(let i=odds.length-1;i>=0;i--){
+      const d = document.createElement('div'); 
+      d.className='odds-cell';
+      d.innerHTML = `<span>x${odds[i]}</span>`;
+      oddsCol.appendChild(d);
+    }
+  }
+
+  function playFromBottom(){
+    if(playStarted) return;
+    playStarted = true;
+
+    overlay.style.display = 'flex';
+
+    setTimeout(()=>{
+      overlay.style.display = 'none';
+
+      let r = 9;
+
+      function revealNext(){
+        if(r < 0) return;
+
+        const rowStart = r*5;
+        const pick = Math.floor(Math.random()*5);
+        const cell = grid.children[rowStart + pick];
+        cell.classList.add('revealed');
+        cell.textContent = '🍎';
+
+        r--;
+        setTimeout(revealNext, 600);
+      }
+
+      revealNext();
+    }, 900);
+  }
+
+  playBtn.addEventListener('click', ()=>{ playFromBottom(); });
+  againBtn.addEventListener('click', ()=>{ buildEmptyGrid(); });
+
+  buildEmptyGrid();
+  buildOddsCol();
+</script>
+
+</body>
+</html>
